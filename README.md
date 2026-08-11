@@ -37,7 +37,7 @@ Helpdesk Pro, modern kurumlar ve teknik destek ekipleri için geliştirilmiş; m
   - Token tabanlı API kimlik doğrulama (`POST /api/login`, `POST /api/logout`) ve rate-limiting güvenliği.
   - API yanıtlarında hassas verileri gizleyen ve `whenLoaded` ile N+1'i önleyen `TicketResource` / `UserResource` mimarisi.
 - **Otomatik Testler:**
-  - 64 adet Feature & Unit testinin tamamı başarıyla geçmektedir.
+  - 62 adet Feature & Unit testinin tamamı başarıyla geçmektedir.
 
 ---
 
