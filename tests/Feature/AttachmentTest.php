@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Attachment;
 use App\Models\Category;
+use App\Models\Comment;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -123,5 +124,45 @@ class AttachmentTest extends TestCase
         // Başka bir müşteri (Customer 2) erişmeye çalıştığında 403 Forbidden almalı
         $response = $this->actingAs($this->customer2)->get(route('attachments.download', $attachment));
         $response->assertStatus(403);
+    }
+
+    public function test_customer_cannot_download_internal_comment_attachment(): void
+    {
+        $file = UploadedFile::fake()->create('internal_log.txt', 100, 'text/plain');
+
+        // Agent dahili not ekleyip dosya yükledi
+        $this->actingAs($this->agent)->post(route('comments.store', $this->ticket), [
+            'body'        => 'Dahili sistem logu',
+            'is_internal' => 1,
+            'attachment'  => $file,
+        ]);
+
+        $attachment = Attachment::first();
+        $this->assertNotNull($attachment);
+
+        // Biletin sahibi müşteri 1 dahili nota ait dosyayı İNDİREMEMELİ (403 Forbidden)
+        $response = $this->actingAs($this->customer1)->get(route('attachments.download', $attachment));
+        $response->assertStatus(403);
+    }
+
+    public function test_agent_and_admin_can_download_internal_comment_attachment(): void
+    {
+        $file = UploadedFile::fake()->create('internal_report.pdf', 200, 'application/pdf');
+
+        $this->actingAs($this->agent)->post(route('comments.store', $this->ticket), [
+            'body'        => 'Dahili teknik rapor',
+            'is_internal' => 1,
+            'attachment'  => $file,
+        ]);
+
+        $attachment = Attachment::first();
+
+        // Atanmış Agent indirebilmeli
+        $agentResponse = $this->actingAs($this->agent)->get(route('attachments.download', $attachment));
+        $agentResponse->assertStatus(200);
+
+        // Admin indirebilmeli
+        $adminResponse = $this->actingAs($this->admin)->get(route('attachments.download', $attachment));
+        $adminResponse->assertStatus(200);
     }
 }

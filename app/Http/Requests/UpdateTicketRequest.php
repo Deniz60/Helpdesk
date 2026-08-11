@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -31,9 +32,9 @@ class UpdateTicketRequest extends FormRequest
             'status'      => ['sometimes', 'required', Rule::enum(TicketStatus::class)],
             'agent_id'    => ['nullable', 'exists:users,id', function ($attribute, $value, $fail) {
                 if ($value) {
-                    $user = \App\Models\User::find($value);
-                    if (!$user || !($user->isAgent() || $user->isAdmin())) {
-                        $fail('Atanan kullanıcı bir Destek Uzmanı veya Yönetici olmalıdır.');
+                    $user = User::find($value);
+                    if (!$user || !$user->isAgent()) {
+                        $fail('Atanan kullanıcı yalnızca bir Destek Uzmanı (Agent) olmalıdır.');
                     }
                 }
             }],

@@ -9,7 +9,7 @@ class AttachmentPolicy
 {
     /**
      * Determine whether the user can download/view the attachment.
-     * Kullanıcı dosyanın bağlı olduğu ticket'a erişebiliyorsa dosyayı da indirebilir.
+     * Dahili Not'a (is_internal = true) bağlı dosyaları müşteriler ASLA indiremez.
      */
     public function download(User $user, Attachment $attachment): bool
     {
@@ -19,6 +19,21 @@ class AttachmentPolicy
             return false;
         }
 
+        // Eğer dosya bir yorum altına eklenmişse ve bu yorum Dahili Not ise:
+        if ($attachment->comment && $attachment->comment->is_internal) {
+            // Müşteri dahili nota ait dosyayı HİÇBİR ŞEKİLDE indiremez
+            if ($user->isCustomer()) {
+                return false;
+            }
+
+            if ($user->isAdmin()) {
+                return true;
+            }
+
+            return $ticket->agent_id === $user->id;
+        }
+
+        // Normal genel yorum veya direkt bilet ekleri için bilet erişim yetkisi:
         if ($user->isAdmin()) {
             return true;
         }

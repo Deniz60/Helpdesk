@@ -20,8 +20,8 @@ return new class extends Migration
             // Atanmış agent (1-N: bir agent → çok ticket); başlangıçta atanmamış olabilir
             $table->foreignId('agent_id')->nullable()->constrained('users')->nullOnDelete();
 
-            // Kategori (Zorunlu)
-            $table->foreignId('category_id')->constrained()->cascadeOnDelete();
+            // Kategori (Zorunlu & Silmeyi Engelleyici restrictOnDelete)
+            $table->foreignId('category_id')->constrained()->restrictOnDelete();
 
             $table->string('subject');
             $table->text('description');

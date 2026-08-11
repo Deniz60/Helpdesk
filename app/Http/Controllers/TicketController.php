@@ -91,8 +91,9 @@ class TicketController extends Controller
             'attachments',
         ]);
 
+        // Yalnızca 'agent' rolündeki kullanıcılar atama listesinde gösterilir
         $agents = $user->isAdmin()
-            ? User::whereIn('role', ['agent', 'admin'])->get()
+            ? User::where('role', 'agent')->get()
             : collect();
 
         return view('tickets.show', compact('ticket', 'agents'));
@@ -107,7 +108,7 @@ class TicketController extends Controller
 
         $categories = Category::all();
         $agents     = auth()->user()->isAdmin()
-            ? User::whereIn('role', ['agent', 'admin'])->get()
+            ? User::where('role', 'agent')->get()
             : collect();
 
         return view('tickets.edit', compact('ticket', 'categories', 'agents'));
@@ -159,8 +160,8 @@ class TicketController extends Controller
                 function ($attribute, $value, $fail) {
                     if ($value) {
                         $user = User::find($value);
-                        if (!$user || !($user->isAgent() || $user->isAdmin())) {
-                            $fail('Atanan kullanıcı bir Destek Uzmanı veya Yönetici olmalıdır.');
+                        if (!$user || !$user->isAgent()) {
+                            $fail('Atanan kullanıcı yalnızca bir Destek Uzmanı (Agent) olmalıdır.');
                         }
                     }
                 },

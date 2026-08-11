@@ -12,7 +12,7 @@ Helpdesk Pro, modern kurumlar ve teknik destek ekipleri için geliştirilmiş; m
 - **Ticket CRUD & Yetkilendirme:**
   - **Müşteri:** Yalnızca kendi oluşturduğu biletleri görür ve yönetir (`1-N customer_id`).
   - **Agent:** Yalnızca kendisine atanmış biletleri görür ve yönetir (`1-N agent_id`).
-  - **Admin:** Sistemdeki tüm biletleri görüntüler, istediği destek uzmanını biletlere atar.
+  - **Admin:** Sistemdeki tüm biletleri görüntüler, yalnızca `Agent` rolündeki destek uzmanlarını biletlere atar.
   - Yetkilendirme `TicketPolicy` ve Model Scope (`scopeVisibleTo`) mimarisiyle sağlanmaktadır.
 - **Gelişmiş Yorum & Dahili Not Sistemi (Internal Notes):**
   - Müşteriler bilet altına genel yanıt yazabilir.
@@ -21,6 +21,7 @@ Helpdesk Pro, modern kurumlar ve teknik destek ekipleri için geliştirilmiş; m
 - **Güvenli Özel Dosya Yükleme (Private Attachment):**
   - Dosyalar `public` klasörüne konulmaz; `storage/app/private/attachments` dizininde saklanır.
   - Doğrudan URL erişimi yoktur. Dosya indirmeleri `GET /attachments/{attachment}/download` rotası üzerinden `AttachmentPolicy` kontrolleriyle yetkilendirilir.
+  - Müşteriler Dahili Notlara eklenen dosyaları hiçbir şekilde indiremez.
   - Sadece izin verilen dosya türleri (`jpg, png, pdf, doc, docx, zip, txt`) ve maks. 5 MB dosya boyutu kabul edilir.
 - **Arama, Filtreleme & Pagination:**
   - Konu/açıklama içi metin arama.
@@ -33,10 +34,10 @@ Helpdesk Pro, modern kurumlar ve teknik destek ekipleri için geliştirilmiş; m
   - Bildirimler `ShouldQueue` ile `database` queue üzerinden asenkron gönderilir.
   - Yorum yazan kişiye kendi bildirimi gönderilmez (anti-spam). Dahili notlarda müşteriye bildirim atılmaz.
 - **Laravel Sanctum RESTful API:**
-  - Token tabanlı API kimlik doğrulama (`POST /api/login`, `POST /api/logout`).
+  - Token tabanlı API kimlik doğrulama (`POST /api/login`, `POST /api/logout`) ve rate-limiting güvenliği.
   - API yanıtlarında hassas verileri gizleyen ve `whenLoaded` ile N+1'i önleyen `TicketResource` / `UserResource` mimarisi.
-- **59 Otomatik Test — Tamamı Başarılı:**
-  - 59 adet Feature & Unit testinin tamamı başarıyla geçmektedir.
+- **Otomatik Testler:**
+  - 64 adet Feature & Unit testinin tamamı başarıyla geçmektedir.
 
 ---
 
@@ -45,7 +46,7 @@ Helpdesk Pro, modern kurumlar ve teknik destek ekipleri için geliştirilmiş; m
 - **Backend Framework:** Laravel 12.x / PHP 8.2+
 - **Frontend / UI:** Blade, Tailwind CSS, Alpine.js (Laravel Breeze)
 - **API Authentication:** Laravel Sanctum 4.x
-- **Veritabanı & ORM:** SQLite / MySQL / MariaDB (Eloquent ORM)
+- **Veritabanı & ORM:** SQLite (Aktif / Varsayılan: `database/database.sqlite`) (Eloquent ORM)
 - **Kuyruk & Mail:** Database Queue Driver, Log Mail Driver
 - **Test Framework:** PHPUnit / Laravel Testing Tools
 
@@ -57,7 +58,7 @@ Projeyi lokal ortamınızda çalıştırmak için aşağıdaki adımları takip 
 
 ### 1. Depoyu Klonlayın ve Proje Dizinine Girin
 ```bash
-git clone <repository-url> helpdesk
+git clone https://github.com/Deniz60/Helpdesk.git helpdesk
 cd helpdesk
 ```
 
@@ -75,8 +76,13 @@ php artisan key:generate
 
 ### 4. Veritabanını Oluşturun ve Verileri Yükleyin (Migration & Seeder)
 ```bash
-php artisan migrate:fresh --seed
+php artisan migrate --seed
 ```
+
+> 💡 **Not:** Geliştirme ortamında veritabanını tamamen sıfırlamak ve demo verileri yeniden yüklemek isterseniz:
+> ```bash
+> php artisan migrate:fresh --seed
+> ```
 
 ### 5. Frontend Varlıklarını Derleyin & Geliştirme Sunucularını Başlatın
 Ayrı terminallerde aşağıdaki komutları çalıştırın:
@@ -100,50 +106,32 @@ Uygulama Varsayılan Adresi: `http://localhost:8000`
 
 ---
 
-## 👤 Demo Kullanıcılar & Giriş Bilgileri
+## 👥 Varsayılan Kullanıcı Hesapları (Seeder)
 
-Geliştirme ve test süreçlerinde kullanabilmeniz için `DatabaseSeeder` ile varsayılan 3 demo hesabı oluşturulmuştur:
+Veritabanı seeded edildikten sonra aşağıdaki hazır hesaplarla giriş yapabilirsiniz:
 
-| Rol | E-posta Adresi | Şifre | Erişim Yetkisi |
-|-----|----------------|-------|----------------|
-| **Yönetici (Admin)** | `admin@helpdesk.test` | `password` | Tüm biletler, Agent atama, Admin Paneli |
-| **Destek Uzmanı (Agent)** | `agent@helpdesk.test` | `password` | Kendisine atanmış biletler, Dahili not ekleme |
-| **Müşteri (Customer)** | `customer@helpdesk.test` | `password` | Kendi biletlerini açma, takip etme ve yanıtlama |
-
-> ⚠️ *Not: Bu hesaplar yalnızca demo/test amaçlıdır.*
-
----
-
-## 🔒 Roller ve Yetki Matrisi
-
-| İşlem | Customer | Agent | Admin |
-|-------|:--------:|:-----:|:-----:|
-| Yeni Bilet Açma | ✅ | ✅ | ✅ |
-| Kendi Biletlerini Görüntüleme | ✅ | ✅ | ✅ |
-| Başkasının Biletini Görüntüleme | ❌ | ❌ (Atanmamışsa) | ✅ |
-| Bilet Durumu Değiştirme | ❌ | ✅ (Atanmışsa) | ✅ |
-| Bilet Agent Atama | ❌ | ❌ | ✅ |
-| Genel Yorum Ekleme | ✅ | ✅ | ✅ |
-| Dahili Not (Internal Note) Ekleme | ❌ | ✅ | ✅ |
-| Dahili Notları Görüntüleme | ❌ | ✅ | ✅ |
-| Özel Dosya İndirme (Attachment) | ✅ (Kendi bileti) | ✅ (Atanmış bilet) | ✅ |
-| Bileti Silme | ❌ | ❌ | ✅ |
+| Rol | E-posta | Şifre | Yetki Tanımı |
+|---|---|---|---|
+| **Admin** | `admin@helpdesk.test` | `password` | Tüm talepleri görüntüleme, agent atama, tüm yetkiler |
+| **Agent 1** | `agent1@helpdesk.test` | `password` | Kendisine atanmış talepleri yönetme, dahili not yazma |
+| **Agent 2** | `agent2@helpdesk.test` | `password` | Kendisine atanmış talepleri yönetme, dahili not yazma |
+| **Müşteri 1** | `customer1@helpdesk.test` | `password` | Kendi açtığı talepleri görüntüleme, yanıt yazma |
+| **Müşteri 2** | `customer2@helpdesk.test` | `password` | Kendi açtığı talepleri görüntüleme, yanıt yazma |
 
 ---
 
-## 🔌 RESTful API Dokümantasyonu (Laravel Sanctum)
+## 🔌 API Dokümantasyonu (Sanctum REST API)
 
-Tüm korumalı API isteklerinde HTTP Başlıklarında `Accept: application/json` ve `Authorization: Bearer <token>` gönderilmelidir.
+API istekleri `Accept: application/json` başlığı içermelidir.
 
-### API Endpoint'leri
-
-#### 1. Giriş Yapma & Token Alma
+#### 1. API Login (Token Alma & Throttle Koruması)
 - **HTTP Metodu:** `POST`
 - **URL:** `/api/login`
+- **Rate Limit:** Dakikada maksimum 5 hatalı/giriş denemesi.
 - **Request Body:**
   ```json
   {
-    "email": "customer@helpdesk.test",
+    "email": "customer1@helpdesk.test",
     "password": "password"
   }
   ```
@@ -151,21 +139,20 @@ Tüm korumalı API isteklerinde HTTP Başlıklarında `Accept: application/json`
   ```json
   {
     "message": "Giriş başarılı.",
-    "token": "1|xxxxxxxxxxxxxxxxxxxxxxxx",
+    "token": "1|token_string_here",
     "user": {
-      "id": 3,
-      "name": "Customer User",
-      "email": "customer@helpdesk.test",
-      "role": { "value": "customer", "label": "Müşteri" }
+      "id": 4,
+      "name": "Müşteri 1",
+      "email": "customer1@helpdesk.test",
+      "role": "customer"
     }
   }
   ```
 
-#### 2. Çıkış Yapma & Token İptali
+#### 2. API Logout
 - **HTTP Metodu:** `POST`
 - **URL:** `/api/logout`
 - **Header:** `Authorization: Bearer <token>`
-- **Response (200 OK):** `{"message": "Çıkış yapıldı. Token iptal edildi."}`
 
 #### 3. Bilet Listesini Çekme
 - **HTTP Metodu:** `GET`
@@ -176,16 +163,6 @@ Tüm korumalı API isteklerinde HTTP Başlıklarında `Accept: application/json`
 - **HTTP Metodu:** `POST`
 - **URL:** `/api/tickets`
 - **Header:** `Authorization: Bearer <token>`
-- **Request Body:**
-  ```json
-  {
-    "subject": "API Üzerinden Destek Talebi",
-    "category_id": 1,
-    "priority": "medium",
-    "description": "API entegrasyonunda destek talep ediyorum."
-  }
-  ```
-- **Response (201 Created):** `TicketResource` JSON çıktısı.
 
 #### 5. Tekil Bilet Detayı
 - **HTTP Metodu:** `GET`
@@ -194,58 +171,6 @@ Tüm korumalı API isteklerinde HTTP Başlıklarında `Accept: application/json`
 
 ---
 
-## ⚡ Kuyruk (Queue) ve Bildirim Sistemi
+## 📄 Lisans
 
-Uygulamada mail ve veritabanı bildirimleri senkron sayfa yüklemelerini yavaşlatmamak için **Database Queue** mimarisiyle çalışır.
-
-### Local Mail Testi
-.env dosyasında `MAIL_MAILER=log` ayarlanmıştır. Gönderilen tüm e-postalar sayfa yüklenmesini engellemeden arka planda `storage/logs/laravel.log` dosyasına yazılır.
-
-### Kuyruk Çalıştırıcısı (Worker)
-Bildirimlerin işlenmesi için arka planda queue worker çalışmalıdır:
-```bash
-php artisan queue:work
-```
-
----
-
-## 🧪 Otomatik Testler
-
-Projede unit, integration ve API feature testleri mevcuttur. Testleri çalıştırmak için:
-
-```bash
-php artisan test
-```
-
-### Test Sonuçları (Summary)
-```bash
-PASS  Tests\Unit\ExampleTest (1)
-PASS  Tests\Feature\Api\AuthApiTest (4)
-PASS  Tests\Feature\Api\TicketApiTest (6)
-PASS  Tests\Feature\AttachmentTest (5)
-PASS  Tests\Feature\Auth\AuthenticationTest (4)
-PASS  Tests\Feature\Auth\EmailVerificationTest (3)
-PASS  Tests\Feature\Auth\PasswordConfirmationTest (3)
-PASS  Tests\Feature\Auth\PasswordResetTest (4)
-PASS  Tests\Feature\Auth\PasswordUpdateTest (2)
-PASS  Tests\Feature\Auth\RegistrationTest (2)
-PASS  Tests\Feature\CommentTest (5)
-PASS  Tests\Feature\EventNotificationTest (5)
-PASS  Tests\Feature\ExampleTest (1)
-PASS  Tests\Feature\ProfileTest (5)
-PASS  Tests\Feature\TicketFilterTest (4)
-PASS  Tests\Feature\TicketTest (5)
-
-Tests:    59 passed (157 assertions)
-Duration: 3.12s
-```
-
----
-
-## 🛡️ Güvenlik Kontrolleri
-
-- **CSRF Koruması:** Tüm Blade formlarında `@csrf` mevcuttur.
-- **XSS & Injection Koruması:** Blade HTML escaping ve Eloquent PDO sorgu bağlama kullanılır.
-- **Sanctum Auth:** API rotaları `auth:sanctum` ile korunan token mekanizmasına sahiptir.
-- **Dahili Not Gizliliği:** Model scope seviyesinde müşterilere kapalıdır.
-- **Özel Dosya Güvenliği:** Yüklemeler private storage alanında tutulur, doğrudan URL erişimi yoktur; erişim Policy denetimindedir.
+Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır.

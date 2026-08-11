@@ -10,8 +10,10 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-// Açık API Rotaları
-Route::post('/login', [AuthController::class, 'login'])->name('api.login');
+// Açık API Rotaları (Rate Limiter: Dakikada maks 5 istek)
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:5,1')
+    ->name('api.login');
 
 // Sanctum Yetkilendirmeli Rotalar
 Route::middleware('auth:sanctum')->group(function () {

@@ -1,9 +1,14 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "deniz60/helpdesk",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "A role-based Helpdesk and Support Ticket Management System built with Laravel 12, Tailwind CSS, and Sanctum API.",
+    "keywords": [
+        "laravel",
+        "helpdesk",
+        "ticketing",
+        "sanctum"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.2",

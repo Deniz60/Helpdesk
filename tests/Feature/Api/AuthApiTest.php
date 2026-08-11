@@ -50,6 +50,30 @@ class AuthApiTest extends TestCase
             ]);
     }
 
+    public function test_api_login_rate_limiting_throttles_after_max_attempts(): void
+    {
+        User::factory()->customer()->create([
+            'email'    => 'rate_limit@example.com',
+            'password' => 'password123',
+        ]);
+
+        // İlk 5 istek başarıyla işlenir (örneğin hatalı deneme)
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson(route('api.login'), [
+                'email'    => 'rate_limit@example.com',
+                'password' => 'wrongpassword',
+            ]);
+        }
+
+        // 6. istek 429 Too Many Requests döndürmelidir
+        $response = $this->postJson(route('api.login'), [
+            'email'    => 'rate_limit@example.com',
+            'password' => 'password123',
+        ]);
+
+        $response->assertStatus(429);
+    }
+
     public function test_unauthenticated_user_cannot_access_protected_api(): void
     {
         $response = $this->getJson(route('api.tickets.index'));

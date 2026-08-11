@@ -133,6 +133,38 @@ class TicketTest extends TestCase
         ]);
     }
 
+    public function test_only_agent_role_user_can_be_assigned_to_ticket(): void
+    {
+        $ticket = Ticket::create([
+            'customer_id' => $this->customer1->id,
+            'category_id' => $this->category->id,
+            'subject'     => 'Atama Test Talebi',
+            'description' => 'Test açıklaması 10 karakter',
+        ]);
+
+        // 1. Admin kullanıcısı agent_id olarak atanamaz
+        $responseAdmin = $this->actingAs($this->admin)->post(route('tickets.assign', $ticket), [
+            'agent_id' => $this->admin->id,
+        ]);
+        $responseAdmin->assertSessionHasErrors(['agent_id']);
+
+        // 2. Customer kullanıcısı agent_id olarak atanamaz
+        $responseCustomer = $this->actingAs($this->admin)->post(route('tickets.assign', $ticket), [
+            'agent_id' => $this->customer1->id,
+        ]);
+        $responseCustomer->assertSessionHasErrors(['agent_id']);
+
+        // 3. Gerçek Agent atanabilir
+        $responseAgent = $this->actingAs($this->admin)->post(route('tickets.assign', $ticket), [
+            'agent_id' => $this->agent->id,
+        ]);
+        $responseAgent->assertRedirect();
+        $this->assertDatabaseHas('tickets', [
+            'id'       => $ticket->id,
+            'agent_id' => $this->agent->id,
+        ]);
+    }
+
     public function test_validation_errors_returned_on_invalid_store(): void
     {
         $response = $this->actingAs($this->customer1)->post(route('tickets.store'), [
