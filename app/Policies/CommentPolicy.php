@@ -26,6 +26,7 @@ class CommentPolicy
 
     /**
      * Determine whether the user can delete the comment.
+     * Kullanıcı hem yorumun sahibi olmalı HEM DE bilete hâlâ erişim yetkisi bulunmalıdır.
      */
     public function delete(User $user, Comment $comment): bool
     {
@@ -33,6 +34,6 @@ class CommentPolicy
             return true;
         }
 
-        return $comment->user_id === $user->id;
+        return $comment->user_id === $user->id && $user->can('view', $comment->ticket);
     }
 }

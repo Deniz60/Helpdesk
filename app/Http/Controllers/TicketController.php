@@ -124,9 +124,14 @@ class TicketController extends Controller
 
         $data = $request->validated();
 
-        // Müşteri agent atayamaz veya durumu değiştiremez
+        // agent_id YALNIZCA Admin tarafından değiştirilebilir. (Agent veya Customer değiştiremez)
+        if (!$request->user()->isAdmin()) {
+            unset($data['agent_id']);
+        }
+
+        // Müşteri durumu değiştiremez
         if (!$request->user()->isAdmin() && !$request->user()->isAgent()) {
-            unset($data['agent_id'], $data['status']);
+            unset($data['status']);
         }
 
         $ticket->update($data);
@@ -148,7 +153,20 @@ class TicketController extends Controller
         $this->authorize('assign', $ticket);
 
         $request->validate([
-            'agent_id' => ['nullable', 'exists:users,id'],
+            'agent_id' => [
+                'nullable',
+                'exists:users,id',
+                function ($attribute, $value, $fail) {
+                    if ($value) {
+                        $user = User::find($value);
+                        if (!$user || !($user->isAgent() || $user->isAdmin())) {
+                            $fail('Atanan kullanıcı bir Destek Uzmanı veya Yönetici olmalıdır.');
+                        }
+                    }
+                },
+            ],
+        ], [
+            'agent_id.exists' => 'Seçilen destek uzmanı bulunamadı.',
         ]);
 
         $ticket->update([
