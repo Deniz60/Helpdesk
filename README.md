@@ -35,7 +35,7 @@ Helpdesk Pro, modern kurumlar ve teknik destek ekipleri için geliştirilmiş; m
 - **Laravel Sanctum RESTful API:**
   - Token tabanlı API kimlik doğrulama (`POST /api/login`, `POST /api/logout`).
   - API yanıtlarında hassas verileri gizleyen ve `whenLoaded` ile N+1'i önleyen `TicketResource` / `UserResource` mimarisi.
-- **%100 Test Kapsamı:**
+- **59 Otomatik Test — Tamamı Başarılı:**
   - 59 adet Feature & Unit testinin tamamı başarıyla geçmektedir.
 
 ---
